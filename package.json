@@ -1,0 +1,12 @@
+{
+  "name": "phone-guard",
+  "version": "1.0.0",
+  "description": "Phone Guard - Protect Your Phone",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
