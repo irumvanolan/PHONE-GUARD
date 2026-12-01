@@ -8,19 +8,23 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1220;color:white;font-family:Arial,sans-serif}
-header{padding:22px 7%;background:#111c30;display:flex;justify-content:space-between;align-items:center}
+header{padding:20px 7%;background:#111c30;display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:23px;font-weight:bold;color:#55d6a5}
-main{max-width:1100px;margin:45px auto;padding:20px}
-h1{font-size:38px;margin-bottom:8px}
-.sub{color:#aab7ca}
-.status{background:#12372f;color:#55d6a5;padding:12px;border-radius:10px;display:inline-block;margin:20px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:25px}
-.card{background:#152238;padding:24px;border-radius:15px;border:1px solid #263954}
-.card h3{margin-top:0}
-.card p{color:#aab7ca;line-height:1.5}
-button{background:#20b889;color:#071b16;border:0;padding:12px 18px;border-radius:8px;font-weight:bold;cursor:pointer}
+main{max-width:900px;margin:40px auto;padding:20px}
+h1{text-align:center;font-size:34px}
+.sub{text-align:center;color:#aab7ca}
+.panel{max-width:430px;margin:30px auto;background:#152238;padding:25px;border-radius:15px}
+.tabs{display:flex;gap:10px;margin-bottom:20px}
+.tabs button{flex:1}
+input{width:100%;padding:14px;margin:9px 0;background:#0b1220;border:1px solid #34445c;border-radius:8px;color:white}
+button{background:#20b889;color:#071b16;border:0;padding:13px;border-radius:8px;font-weight:bold;cursor:pointer}
 button:hover{opacity:.85}
-footer{text-align:center;color:#8392a9;padding:35px}
+.submit{width:100%;margin-top:12px}
+.secondary{background:#34445c;color:white}
+#message{margin-top:15px;line-height:1.5;overflow-wrap:anywhere}
+.hidden{display:none}
+.card{background:#152238;padding:22px;border-radius:14px;margin-top:20px}
+footer{text-align:center;color:#8392a9;padding:30px}
 </style>
 </head>
 <body>
@@ -28,43 +32,104 @@ footer{text-align:center;color:#8392a9;padding:35px}
 <div class="logo">🛡 PHONE GUARD</div>
 <div>Protect Your Phone</div>
 </header>
+
 <main>
 <h1>Your Phone. Your Protection.</h1>
 <p class="sub">Smart security for Android and iPhone.</p>
-<div class="status" id="status">● Checking system...</div>
-<div class="grid">
-<div class="card">
-<h3>📍 Find My Phone</h3>
-<p>Access supported location services to find your missing phone.</p>
-<button onclick="alert('Location service will be connected in the next phase.')">Explore</button>
+
+<section class="panel" id="authPanel">
+<div class="tabs">
+<button onclick="showTab('register')">Register</button>
+<button class="secondary" onclick="showTab('login')">Login</button>
 </div>
-<div class="card">
-<h3>🔒 Remote Lock</h3>
-<p>Protect your device using authorized remote security controls.</p>
-<button onclick="alert('Remote lock integration is coming.')">Explore</button>
+
+<div id="registerForm">
+<h2>Create Account</h2>
+<input id="regEmail" type="email" placeholder="Email address" autocomplete="email">
+<input id="regPassword" type="password" placeholder="Password (minimum 8 characters)" autocomplete="new-password">
+<button class="submit" onclick="register()">Create Account</button>
 </div>
-<div class="card">
-<h3>🛡 Data Protection</h3>
-<p>Keep your personal information safe if your phone is lost.</p>
-<button onclick="alert('Data protection setup is coming.')">Explore</button>
+
+<div id="loginForm" class="hidden">
+<h2>Welcome Back</h2>
+<input id="loginEmail" type="email" placeholder="Email address" autocomplete="email">
+<input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password">
+<button class="submit" onclick="login()">Login</button>
 </div>
-<div class="card">
+
+<div id="message" role="status" aria-live="polite"></div>
+</section>
+
+<section class="card hidden" id="accountPanel">
+<h2>My Account</h2>
+<p id="accountEmail"></p>
 <h3>📱 My Devices</h3>
-<p>Manage the devices connected to your account.</p>
-<button onclick="alert('Device registration is coming.')">Explore</button>
-</div>
-</div>
+<p>Your registered devices will appear here.</p>
+<button onclick="logout()">Logout</button>
+</section>
 </main>
+
 <footer>PHONE GUARD © 2026 — Protect Your Phone. Protect Your Life.</footer>
+
 <script>
-fetch('/api/status')
-.then(r=>r.json())
-.then(data=>{
-document.getElementById('status').textContent='● SYSTEM '+data.status.toUpperCase();
-})
-.catch(()=>{
-document.getElementById('status').textContent='● SYSTEM OFFLINE';
-});
+let accessToken = null;
+
+function showTab(tab){
+ document.getElementById('registerForm').classList.toggle('hidden',tab!=='register');
+ document.getElementById('loginForm').classList.toggle('hidden',tab!=='login');
+ document.getElementById('message').textContent='';
+}
+
+function message(text){
+ document.getElementById('message').textContent=text;
+}
+
+async function authRequest(path,email,password){
+ const response=await fetch('/api/auth/'+path,{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({email,password})
+ });
+ const data=await response.json();
+ if(!response.ok) throw new Error(data.msg||data.message||data.error_description||data.error||'Request failed');
+ return data;
+}
+
+async function register(){
+ const email=document.getElementById('regEmail').value.trim();
+ const password=document.getElementById('regPassword').value;
+ if(!email||password.length<8){
+  message('Enter a valid email and password of at least 8 characters.');
+  return;
+ }
+ try{
+  message('Creating your account...');
+  await authRequest('register',email,password);
+  message('Registration submitted. Check your email to confirm your account, then log in.');
+ }catch(e){message(e.message);}
+}
+
+async function login(){
+ const email=document.getElementById('loginEmail').value.trim();
+ const password=document.getElementById('loginPassword').value;
+ try{
+  message('Logging in...');
+  const data=await authRequest('login',email,password);
+  if(!data.access_token) throw new Error('Please confirm your email before logging in.');
+  accessToken=data.access_token;
+  document.getElementById('authPanel').classList.add('hidden');
+  document.getElementById('accountPanel').classList.remove('hidden');
+  document.getElementById('accountEmail').textContent='Signed in as: '+email;
+ }catch(e){message(e.message);}
+}
+
+function logout(){
+ accessToken=null;
+ document.getElementById('accountPanel').classList.add('hidden');
+ document.getElementById('authPanel').classList.remove('hidden');
+ showTab('login');
+ message('You have logged out.');
+}
 </script>
 </body>
 </html>
